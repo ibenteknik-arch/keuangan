@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Pengelola Keuangan</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#18191b">
 <meta name="claude:search" content="Aplikasi pencatat keuangan pribadi tanpa iklan. Catat pemasukan, pengeluaran dan transfer, atur kategori sendiri, lihat diagram, anggaran dan target tabungan. Tampilan hijau sage yang tenang.">
@@ -80,6 +80,8 @@ main{padding-bottom:150px}
 .keys button{background:#34373c;color:#f2f3f4;box-shadow:none}.keys .ok{background:#a6aab0;color:#111}#err{color:#e59a91!important}
 .hr{position:relative;text-align:center;padding:0 40px}.hr button{position:absolute;right:0;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center}.hr svg.i{width:26px;height:26px;stroke-width:2.2}
 .card.row>div:first-child{flex:none}.card.row>div:first-child svg{width:100%!important}.card.row>.grow{min-width:0}
+.pad:has(#fn:focus) .keys{display:none}.pad:has(#fn:focus){padding-bottom:12px}
+.sheet:has(#fn:focus) .top{display:none}
 </style></head><body>
 <main id="app">Memuat…</main>
 <nav><div id="nav"></div></nav>
@@ -154,13 +156,17 @@ let cal='';if(f.cal){const[y,m]=f.cm.split('-').map(Number),first=new Date(y,m-1
 cal=`<div class="veil"><div class="cal" role="dialog" aria-label="Pilih tanggal"><div style="font-size:20px">${new Date(f.pick+'T12:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</div><div class="row" style="margin-top:14px"><span class="grow" style="text-align:left">${first.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</span><button data-do="calm" data-v="-1" aria-label="Bulan sebelumnya" style="padding:4px 14px;font-size:24px">‹</button><button data-do="calm" data-v="1" aria-label="Bulan berikutnya" style="padding:4px 14px;font-size:24px">›</button></div><div class="days">${[...'MSSRKJS'].map(x=>`<span>${x}</span>`).join('')}${'<span></span>'.repeat(first.getDay())}${[...Array(n)].map((_,i)=>{const d=f.cm+'-'+String(i+1).padStart(2,'0');return `<button class="${d===f.pick?'on':''}" data-do="day" data-v="${d}">${i+1}</button>`}).join('')}</div><div class="row"><button class="grow link" data-do="calx">Batalkan</button><button class="grow link" data-do="calok">Konfirmasi</button></div></div></div>`}
 return `<div class="sheet"><div class="top"><div class="row"><button class="link" data-do="go" data-v="h">Batalkan</button><h1 class="grow" style="text-align:center">${f.id?'Ubah':'Tambahkan'}</h1>${f.id?'<button class="out" data-do="del">Hapus</button>':'<button class="link" data-do="go" data-v="s">Atur</button>'}</div>${seg([['out','Pengeluaran'],['in','Pemasukan'],['tr','Transfer']],f.t,'type')}</div>
 <div class="scroll">${f.t==='tr'?'<p style="text-align:center">Pilih rekening asal dan tujuan di bawah.</p>':`<div class="grid">${cfg[f.t].filter(c=>c.on).map(c=>`<button class="${f.cid===c.id?'on':''}" data-do="pick" data-v="${c.id}"><div class="ic">${ic(c.i)}</div>${esc(c.n)}</button>`).join('')}<button data-do="addc" data-v="${f.t}"><div class="ic">${ic('plus')}</div>Tambah</button></div>`}</div>
-<div class="pad"><div class="row">${f.t==='tr'?'':(c=>`<div class="chip">${c?ic(c.i)+esc(c.n):'Pilih ikon'}</div>`)(cfg[f.t].find(c=>c.id===f.cid))}<select id="fc" ${f.t!=='tr'&&cfg.acc.length<2?'hidden':''} aria-label="Rekening asal" style="width:auto;max-width:35%">${opt(f.acc)}</select>${f.t==='tr'?`<select id="ft" aria-label="Rekening tujuan" style="width:auto;max-width:35%">${opt(f.to)}</select>`:''}<div class="grow big" style="text-align:right;font-size:30px;overflow-wrap:anywhere">${show}</div></div><div id="err" role="alert" style="color:#a8342b;font-weight:700"></div><input id="fn" aria-label="Catatan" placeholder="Catatan: masukkan catatan…" value="${esc(f.note||'')}" style="margin-top:8px">
+<div class="pad"><div class="row">${f.t==='tr'?'':(c=>`<div class="chip">${c?ic(c.i)+esc(c.n):'Pilih ikon'}</div>`)(cfg[f.t].find(c=>c.id===f.cid))}<select id="fc" ${f.t!=='tr'&&cfg.acc.length<2?'hidden':''} aria-label="Rekening asal" style="width:auto;max-width:35%">${opt(f.acc)}</select>${f.t==='tr'?`<select id="ft" aria-label="Rekening tujuan" style="width:auto;max-width:35%">${opt(f.to)}</select>`:''}<div class="grow big" style="text-align:right;font-size:30px;overflow-wrap:anywhere">${show}</div></div><div id="err" role="alert" style="color:#a8342b;font-weight:700"></div><input id="fn" type="search" autocomplete="off" enterkeyhint="done" aria-label="Catatan" placeholder="Catatan: masukkan catatan…" value="${esc(f.note||'')}" style="margin-top:8px">
 <div class="keys">${key(7)}${key(8)}${key(9)}<button class="date" data-do="cal">${ic('cal')}${f.d===today()?'Hari ini':new Date(f.d+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</button>${key(4)}${key(5)}${key(6)}${key('+')}${key(1)}${key(2)}${key(3)}<div class="duo">${key(',')}${key('-','−')}</div>${key(0)}${key('000')}${key('del',ic('back'))}<button class="ok" data-do="save" aria-label="Simpan">${ic('check')}</button></div></div></div>${cal}`}};
 const calc=e=>Math.round((String(e).match(/[+-]?[\d,]+/g)||[]).reduce((a,x)=>a+(parseFloat(x.replace(',','.'))||0),0)*100)/100;
 function press(e,k){if(k==='del')return e.slice(0,-1);if(e.length>=18)return e;if('+-'.includes(k))return e?e.replace(/[+\-,]$/,'')+k:e;const last=e.split(/[+-]/).pop();if(k===',')return last.includes(',')?e:e+(last?',':'0,');if(k==='000')return last&&last!=='0'?e+k:e;return last==='0'?e.slice(0,-1)+k:e+k}
 function draw(){const y=$('.pkscroll')?.scrollTop;$('#app').innerHTML=V[page]()+(pk?picker():'');if(pk&&y)$('.pkscroll').scrollTop=y;$('nav').style.display=page==='f'?'none':'';$('#nav').innerHTML=[['h','Riwayat','list'],['g','Grafik','pie'],['+'],['l','Laporan','doc'],['s','Saya','user']].map(([k,n,i])=>k==='+'?`<button class="plus" data-do="new" aria-label="Tambah catatan">${ic('plus')}</button>`:`<button class="${page===k?'on':''}" data-do="go" data-v="${k}">${ic(i)}${n}</button>`).join('')}
 function keep(){if(pk&&$('#pn'))pk.n=$('#pn').value;if(page!=='f'||!$('#fn'))return;Object.assign(form,{note:$('#fn').value,acc:$('#fc').value,to:$('#ft')?.value??form.to})}
 let armed;
+let fullH=0;
+document.addEventListener('focusin',e=>{if(e.target.id==='fn')fullH=innerHeight});
+addEventListener('resize',()=>{const a=document.activeElement;if(a&&a.id==='fn'&&innerHeight<fullH-120)a.dataset.kb=1;else if(a&&a.id==='fn'&&a.dataset.kb&&innerHeight>fullH-80)a.blur()});
+document.addEventListener('keydown',e=>{if(e.target.id==='fn'&&e.key==='Enter')e.target.blur()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||!ready)return;const a=b.dataset.do,v=b.dataset.v;keep();
 if(['del','delc','dela','imp'].includes(a)&&armed!==a+v){armed=a+v;b.textContent='Tekan lagi untuk memastikan';return}armed=null;
 if(a==='logout'){firebase.auth().signOut();return}
@@ -200,9 +206,18 @@ const auth=firebase.auth(),store=firebase.firestore();let me=null;
 store.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 function loginScreen(msg){$('nav').style.display='none';$('#app').innerHTML=`<div class="card" style="text-align:center;margin-top:18vh"><h1>Pengelola Keuangan</h1><p class="mut">Masuk untuk menyimpan data Anda.</p><button class="btn" id="login">Masuk dengan Google</button><p class="out">${esc(msg||'')}</p></div>`;
 $('#login').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>loginScreen('Gagal masuk ('+e.code+')'))}
-auth.onAuthStateChanged(async u=>{if(!u){if(me)return location.reload();return loginScreen()}
-me=u;db=store;base='users/'+u.uid+'/data';$('#app').textContent='Memuat…';
-try{const[c,l]=await Promise.all([again(()=>db.doc(base+'/cfg').get()),again(()=>db.collection(base+'/lists/tx').get())]);if(c.exists)cfg=c.data();tx=l.docs.map(d=>d.data());ready=true;draw()}
-catch(e){$('#app').textContent='Data gagal dimuat ('+(e.code||e.message)+'). Tutup lalu buka lagi.'}});
+const KEY='uang-cache';
+try{const c=JSON.parse(localStorage.getItem(KEY));if(c){cfg=c.cfg;tx=c.tx;me=c.me;draw()}}catch(e){}
+function remember(){try{localStorage.setItem(KEY,JSON.stringify({cfg,tx,me:{uid:me.uid,displayName:me.displayName,email:me.email}}))}catch(e){}}
+let watching=false;
+auth.onAuthStateChanged(u=>{if(!u){const was=watching;try{localStorage.removeItem(KEY)}catch(e){}if(was)return location.reload();ready=false;me=null;return loginScreen()}
+if(watching)return;watching=true;
+if(me&&me.uid!==u.uid){ready=false;cfg={out:[],in:[],acc:[{id:'m',n:'Dompet',s:0}],budget:0,target:0,cat:{}};tx=[];me=null}
+if(!me){$('nav').style.display='none';$('#app').textContent='Memuat…'}
+me=u;db=store;base='users/'+u.uid+'/data';let gotC=false,gotT=false;
+const show=()=>{if(!gotC||!gotT)return;const first=!ready;ready=true;remember();const a=document.activeElement;if(first?page!=='f':page!=='f'&&!pk&&!(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)))draw()};
+const bad=e=>{$('#app').textContent='Data gagal dimuat ('+e.code+'). Tutup lalu buka lagi.'};
+db.doc(base+'/cfg').onSnapshot({includeMetadataChanges:true},c=>{if(c.exists)cfg=c.data();else if(c.metadata.fromCache)return;gotC=true;show()},bad);
+db.collection(base+'/lists/tx').onSnapshot({includeMetadataChanges:true},l=>{if(l.metadata.fromCache&&l.empty&&!ready)return;tx=l.docs.map(d=>d.data());gotT=true;show()},bad)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
