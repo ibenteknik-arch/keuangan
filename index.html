@@ -109,6 +109,8 @@ main{padding-bottom:150px}
 .fold{position:absolute;right:0;top:0;width:40px;height:18px;padding:0;display:grid;place-items:center;color:#fff;background:#ffffff24;border-radius:0 0 10px 10px}
 .fold::after{content:"";position:absolute;inset:-6px -8px -10px}.fold svg.i{width:16px;height:16px;stroke-width:2.8;transform:rotate(180deg)}.min .fold svg.i{transform:none}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input,textarea{-webkit-user-select:text;user-select:text}
+.drawer{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left}.drawer h2{margin:0}.drawer svg.i{width:24px;height:24px;transition:transform .2s}.drawer[aria-expanded=true] svg.i{transform:rotate(180deg)}
+.gs{padding-bottom:8px}.gs .card{margin-top:8px}.gs .seg,.gs .tabs{margin-top:8px}.gs .card.row{padding:12px}
 </style></head><body>
 <main id="app">Memuat…</main>
 <nav><div id="nav"></div></nav>
@@ -125,6 +127,13 @@ const pref=k=>{try{return localStorage.getItem(k)}catch(e){return null}},keepPre
 let curTheme=pref('tema')==='light'?'light':'dark';const theme=()=>curTheme;
 function setTheme(v){curTheme=v;keepPref('tema',v);document.documentElement.dataset.theme=v;const t=document.querySelector('meta[name="theme-color"]');if(t)t.content=v==='light'?'#dcebea':'#18191b'}
 setTheme(curTheme);
+const open={},FREQ={d:'Harian',w:'Mingguan',m:'Bulanan'};let rf={t:'out',c:'',a:'',note:'',f:'m',start:''},running=false;
+const drawer=(k,title,body)=>`<div class="card"><button class="drawer" data-do="laci" data-v="${k}" aria-expanded="${!!open[k]}"><h2>${title}</h2>${ic('chev')}</button>${open[k]?body():''}</div>`;
+function due(r){const d=new Date(r.start+'T12:00');if(r.f==='d')d.setDate(d.getDate()+r.n);else if(r.f==='w')d.setDate(d.getDate()+7*r.n);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+r.n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return d.toLocaleDateString('sv')}
+function runRec(){if(running)return;running=true;let ch=false;for(const r of cfg.rec||[]){const c=cfg[r.t].find(c=>c.id===r.cid);if(!c)continue;for(let k=0;k<60&&due(r)<=today();k++){const d=due(r),id='r'+r.id+d;if(!tx.some(x=>x.id===id)){const t={id,t:r.t,a:r.a,d,note:r.note,acc:cfg.acc.some(a=>a.id===r.acc)?r.acc:cfg.acc[0].id,to:'',cid:c.id,n:c.n,i:c.i};tx=tx.concat(t);saveTx(t)}r.n++;ch=true}}if(ch)saveCfg();running=false}
+const opts=(list,v)=>list.map(([k,n])=>`<option value="${k}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
+function recBody(){const cats=cfg[rf.t].filter(c=>c.on);return (cfg.rec||[]).map(r=>{const c=cfg[r.t].find(c=>c.id===r.cid)||{n:'Kategori',i:'tag'};return `<div class="row" style="margin-top:12px"><span class="ic">${ic(c.i)}</span><div class="grow"><b>${esc(r.note||c.n)}</b><div class="mut">${FREQ[r.f]} · berikutnya ${new Date(due(r)+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</div></div><div style="text-align:right"><b class="${r.t}">${rp(r.a)}</b><br><button class="out" data-do="delrec" data-v="${r.id}">Hapus</button></div></div>`}).join('')
++`<label>Jenis<select data-rf="t">${opts([['out','Pengeluaran'],['in','Pemasukan']],rf.t)}</select></label><label>Kategori<select data-rf="c">${opts([['','Pilih kategori'],...cats.map(c=>[c.id,c.n])],rf.c)}</select></label><label>Jumlah<input data-rf="a" inputmode="numeric" value="${esc(rf.a)}"></label><label>Catatan<input data-rf="note" value="${esc(rf.note)}"></label><label>Ulangi<select data-rf="f">${opts(Object.entries(FREQ),rf.f)}</select></label><label>Mulai tanggal<input data-rf="start" type="date" value="${rf.start||today()}"></label><div id="rerr" class="out"></div><button class="btn" data-do="addrec">Tambah transaksi berulang</button>`}
 let pk=null,rt='a',sv='';
 const INC=['bag','invest','coins','trophy','tag'];
 const L={tag:'Lainnya',cart:'Belanja',food:'Makanan',phone:'Telepon',game:'Hiburan',edu:'Pendidikan',scissors:'Kecantikan',run:'Olahraga',people:'Sosial',bus:'Transportasi',shirt:'Pakaian',car:'Mobil',drink:'Minuman',smoke:'Rokok',monitor:'Elektronik',plane:'Bepergian',health:'Kesehatan',pet:'Peliharaan',wrench:'Perbaikan',house:'Perumahan',sofa:'Rumah',gift:'Hadiah',donate:'Donasi',dice:'Lotre',snack:'Camilan',baby:'Anak-anak',veg:'Sayur',fruit:'Buah',bag:'Gaji',invest:'Investasi',coins:'Tabungan',trophy:'Bonus'};
@@ -172,14 +181,14 @@ return `<div class="stick"><div class="hr"><h1>Pengelola ${mode==='tab'?'Tabunga
 g(){const l=groups(g),t=l.reduce((a,x)=>a+x.a,0),pc=v=>(v/t*100||0).toFixed(2).replace('.',',')+'%';
 const tabs=[3,2,1,0].map(k=>{const d=new Date(today().slice(0,7)+'-15T12:00');d.setMonth(d.getMonth()-k);const m=d.toLocaleDateString('sv').slice(0,7);return `<button class="${m===month?'on':''}" data-do="mon" data-v="${m}">${k===0?'Bulan ini':k===1?'Bulan lalu':d.toLocaleDateString('id-ID',{month:'short',year:'numeric'})}</button>`}).join('');
 const top=l.slice(0,4).concat(l.length>4?[{n:'Lainnya',a:l.slice(4).reduce((a,x)=>a+x.a,0)}]:[]);
-return head('Grafik')+seg([['out','Pengeluaran'],['in','Pemasukan']],g,'g')+`<div class="tabs">${tabs}</div><div class="card row"><div style="width:45%">${ring(top.map(x=>x.a),t,(t/1e6).toFixed(2).replace('.',',')+' juta')}</div><div class="grow">${top.map((x,i)=>`<div class="row" style="margin:6px 0;gap:6px;font-size:12px"><i style="width:10px;height:10px;border-radius:50%;flex:none;background:${PAL[i]}"></i><span class="grow">${esc(x.n)}</span><b>${pc(x.a)}</b></div>`).join('')}</div></div><div class="card">${l.map((x,i)=>`<div class="row"><span class="ic">${ic((cfg[g].find(c=>c.id===x.id)||x).i)}</span><div class="grow"><div class="row"><b class="grow">${esc(x.n)}</b><b>${rp(x.a)}</b></div><div class="bar"><i style="width:${x.a/l[0].a*100}%;background:${PAL[i%8]}"></i></div><div class="mut">${pc(x.a)}</div></div></div>`).join('')||'<span class="mut">Belum ada data.</span>'}</div>`},
+return '<div class="stick gs">'+head('Grafik')+seg([['out','Pengeluaran'],['in','Pemasukan']],g,'g')+`<div class="tabs">${tabs}</div><div class="card row"><div style="width:45%">${ring(top.map(x=>x.a),t,(t/1e6).toFixed(2).replace('.',',')+' juta')}</div><div class="grow">${top.map((x,i)=>`<div class="row" style="margin:6px 0;gap:6px;font-size:12px"><i style="width:10px;height:10px;border-radius:50%;flex:none;background:${PAL[i]}"></i><span class="grow">${esc(x.n)}</span><b>${pc(x.a)}</b></div>`).join('')}</div></div></div><div class="card">${l.map((x,i)=>`<div class="row"><span class="ic">${ic((cfg[g].find(c=>c.id===x.id)||x).i)}</span><div class="grow"><div class="row"><b class="grow">${esc(x.n)}</b><b>${rp(x.a)}</b></div><div class="bar"><i style="width:${x.a/l[0].a*100}%;background:${PAL[i%8]}"></i></div><div class="mut">${pc(x.a)}</div></div></div>`).join('')||'<span class="mut">Belum ada data.</span>'}</div>`},
 l(){const l=inM(),i=sum(l,'in'),o=sum(l,'out'),B=cfg.budget,T=cfg.target,n=v=>v.toLocaleString('id-ID'),total=cfg.acc.reduce((v,a)=>v+bal(a.id),0),mn=new Date(month+'-15T12:00').toLocaleDateString('id-ID',{month:'short'});
 const top=head('Laporan')+seg([['a','Analisis'],['r','Rekening']],rt,'rt');
 if(rt==='r')return top+`<div class="card"><h2>Saldo total</h2><div class="big">${rp(total)}</div></div><div class="card">${cfg.acc.map(a=>`<div class="row"><span class="grow">${esc(a.n)}</span><b>${rp(bal(a.id))}</b></div>`).join('')}<button class="btn" data-do="sv" data-v="r">Atur rekening</button></div>`;
 return top+`<div class="card"><h2>Statistik Bulanan - ${mn}</h2><div class="sum"><div>Pengeluaran<b>${n(o)}</b></div><div>Pemasukan<b>${n(i)}</b></div><div>Saldo total<b>${n(total)}</b></div></div></div>
 <div class="card"><h2>Anggaran Bulanan</h2><div class="row"><div class="grow"><div class="row"><span class="grow mut">Anggaran :</span><b>${n(B)}</b></div><div class="row"><span class="grow mut">Pengeluaran :</span><b>${n(o)}</b></div><div class="row" style="border-top:1px dashed var(--line);padding-top:10px"><span class="grow mut">Tersisa :</span><b class="${o>B&&B?'out':''}">${n(B-o)}</b></div></div><div class="gauge">${ring([Math.min(o,B)],B,B?Math.round(o/B*100)+'%':'--')}</div></div><label>Atur anggaran<input inputmode="numeric" data-set="budget" value="${B||''}"></label></div>
 <div class="card"><h2>Target tabungan bulan ini</h2><div>${rp(Math.max(0,i-o))} dari ${rp(T)}</div><div class="bar"><i style="width:${T?Math.max(0,Math.min(100,(i-o)/T*100)):0}%;background:var(--in)"></i></div><label>Target<input inputmode="numeric" data-set="target" value="${T||''}"></label></div>
-<div class="card"><h2>Anggaran per kategori</h2>${cfg.out.map(c=>{const u=sum(l.filter(x=>x.cid===c.id),'out'),m=cfg.cat[c.id]||0;return `<label>${esc(c.n)}: terpakai ${rp(u)}<input inputmode="numeric" placeholder="Batas" data-cat="${c.id}" value="${m||''}"></label>${m?meter(u,m):''}`}).join('')}</div>`},
+${drawer('a','Anggaran per kategori',()=>`${cfg.out.map(c=>{const u=sum(l.filter(x=>x.cid===c.id),'out'),m=cfg.cat[c.id]||0;return `<label>${esc(c.n)}: terpakai ${rp(u)}<input inputmode="numeric" placeholder="Batas" data-cat="${c.id}" value="${m||''}"></label>${m?meter(u,m):''}`}).join('')}`)}${drawer('r','Transaksi berulang',recBody)}`},
 s(){const back=t=>`<div class="row"><button class="link" data-do="sv" data-v="">‹ Kembali</button><h1 class="grow">${t}</h1></div>`;
 if(sv==='k')return back('Kategori')+[['out','Pengeluaran'],['in','Pemasukan']].map(([k,t])=>`<div class="card"><h2>${t}</h2>${cfg[k].filter(c=>c.on).map(c=>`<div class="row"><button class="ic" data-do="editc" data-v="${k}:${c.id}" aria-label="Ganti ikon">${ic(c.i)}</button><input data-nm="${k}:${c.id}" value="${esc(c.n)}" aria-label="Nama"><button class="out" data-do="delc" data-v="${k}:${c.id}">Hapus</button></div>`).join('')||'<div class="mut">Belum ada ikon.</div>'}<button class="btn" data-do="addc" data-v="${k}">Tambah ikon</button></div>`).join('');
 if(sv==='r')return back('Rekening')+`<div class="card">${cfg.acc.map(a=>`<div style="margin-bottom:14px"><div class="row"><input data-an="${a.id}" value="${esc(a.n)}" aria-label="Nama rekening">${cfg.acc.length>1&&!tx.some(x=>x.acc===a.id||x.to===a.id)?`<button class="out" data-do="dela" data-v="${a.id}">Hapus</button>`:''}</div><label>Saldo awal<input inputmode="numeric" data-as="${a.id}" value="${a.s}"></label><div class="mut">Saldo sekarang ${rp(bal(a.id))}</div></div>`).join('')}<button class="btn" data-do="adda">Tambah rekening</button></div>`;
@@ -208,13 +217,17 @@ if(globalThis.visualViewport)visualViewport.addEventListener('resize',()=>{const
 document.addEventListener('mousedown',e=>{const a=document.activeElement;if(a&&a.id==='fn'&&e.target.closest('.grid,.top'))e.preventDefault()});
 document.addEventListener('keydown',e=>{if(e.target.id==='fn'&&e.key==='Enter')e.target.blur()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||!ready)return;const a=b.dataset.do,v=b.dataset.v;keep();
-if(['del','delc','dela','imp','reset'].includes(a)&&armed!==a+v){armed=a+v;b.textContent='Tekan lagi untuk memastikan';return}armed=null;
+if(['del','delc','dela','imp','reset','delrec'].includes(a)&&armed!==a+v){armed=a+v;b.textContent='Tekan lagi untuk memastikan';return}armed=null;
 if(a==='tema'){setTheme(v);draw();return}
 if(a==='mode'){setMode(v);return}
+if(a==='laci'){open[v]=!open[v];draw();return}
+if(a==='delrec'){cfg.rec=cfg.rec.filter(r=>r.id!==v);saveCfg();draw();return}
+if(a==='addrec'){const n=num(rf.a),e=!rf.c?'Pilih kategori dulu.':!n?'Isi jumlahnya.':'';if(e){$('#rerr').textContent=e;return}
+cfg.rec=(cfg.rec||[]).concat({id:uid(),t:rf.t,cid:rf.c,a:n,note:rf.note.trim(),acc:cfg.acc[0].id,f:rf.f,start:rf.start||today(),n:0});rf={t:'out',c:'',a:'',note:'',f:'m',start:''};saveCfg();runRec();draw();return}
 if(a==='fold'){keepPref('lipat',pref('lipat')==='1'?'0':'1');draw();return}
 if(a==='eye'){keepPref('hide',pref('hide')==='1'?'0':'1');draw();return}
 if(a==='io'){g=v;page='g';draw();return}
-if(a==='reset'){tx.forEach(t=>saveTx(t,true));tx=[];cfg.acc.forEach(x=>x.s=0);cfg.budget=0;cfg.target=0;cfg.cat={};saveCfg();page='h';draw();return}
+if(a==='reset'){tx.forEach(t=>saveTx(t,true));tx=[];cfg.acc.forEach(x=>x.s=0);cfg.budget=0;cfg.target=0;cfg.cat={};cfg.rec=[];saveCfg();page='h';draw();return}
 if(a==='share'){const url=location.origin+location.pathname,text='Coba aplikasi Pengelola Keuangan. Buka di Chrome, masuk dengan Google, lalu pasang: '+url;
 if(navigator.share)navigator.share({text}).catch(()=>{});else navigator.clipboard.writeText(text).then(()=>b.querySelector('span').textContent='Pesan tersalin').catch(()=>alertBox(text));return}
 if(a==='logout'){firebase.auth().signOut();return}
@@ -243,7 +256,8 @@ else if(a==='exp'){$('#bk').value=JSON.stringify({cfg,tx});$('#bk').select();ret
 else if(a==='imp'){let d;try{d=JSON.parse($('#bk').value);if(!d.cfg.acc.length||!Array.isArray(d.tx))throw 0}catch(e){return alertBox('Teks cadangan tidak valid.')}
 tx.forEach(t=>db&&saveTx(t,true));cfg=d.cfg;tx=d.tx;saveCfg();tx.forEach(t=>saveTx(t))}
 draw()});
-document.addEventListener('change',e=>{const el=e.target,d=el.dataset,v=el.value;if(el.id==='month'){month=v||month;return draw()}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.rf;if(k)rf[k]=e.target.value});
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset,v=el.value;if(d.rf){rf[d.rf]=v;if(d.rf==='t'){rf.c='';draw()}return}if(el.id==='month'){month=v||month;return draw()}
 if(d.set)cfg[d.set]=num(v);else if(d.cat)cfg.cat[d.cat]=num(v);
 else if(d.nm){const[k,id]=d.nm.split(':');cfg[k].find(c=>c.id===id).n=v.trim()||'Tanpa nama'}
 else if(d.an)cfg.acc.find(a=>a.id===d.an).n=v;else if(d.as)cfg.acc.find(a=>a.id===d.as).s=num(v);else return;
@@ -264,11 +278,11 @@ const fresh=()=>({out:[],in:[],acc:[{id:'m',n:mode==='tab'?'Tabungan':'Dompet',s
 function cached(){try{return JSON.parse(localStorage.getItem(KEY()))}catch(e){return null}}
 function remember(){try{localStorage.setItem(KEY(),JSON.stringify({cfg,tx,me:{uid:me.uid,displayName:me.displayName,email:me.email}}))}catch(e){}}
 cfg=fresh();{const c=cached();if(c){cfg=c.cfg;tx=c.tx;me=c.me;draw()}}
-function watch(){subs.forEach(f=>f&&f());base='users/'+me.uid+(mode==='tab'?'/tabungan':'/data');const m=mode;let gotC=false,gotT=false;
-const show=()=>{if(m!==mode||!gotC||!gotT)return;const first=!ready;ready=true;remember();const a=document.activeElement;if(first?page!=='f':page!=='f'&&!pk&&!(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)))draw()};
+function watch(){subs.forEach(f=>f&&f());base='users/'+me.uid+(mode==='tab'?'/tabungan':'/data');const m=mode;let gotC=false,gotT=false,srvC=false,srvT=false;
+const show=()=>{if(m!==mode||!gotC||!gotT)return;const first=!ready;ready=true;if(srvC&&srvT)runRec();remember();const a=document.activeElement;if(first?page!=='f':page!=='f'&&!pk&&!(a&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)))draw()};
 const bad=e=>{if(m===mode)$('#app').textContent='Data gagal dimuat ('+e.code+'). Tutup lalu buka lagi.'};
-subs=[db.doc(base+'/cfg').onSnapshot({includeMetadataChanges:true},c=>{if(m!==mode)return;if(c.exists)cfg=c.data();else if(c.metadata.fromCache)return;gotC=true;show()},bad),
-db.collection(base+'/lists/tx').onSnapshot({includeMetadataChanges:true},l=>{if(m!==mode||l.metadata.fromCache&&l.empty&&!ready)return;tx=l.docs.map(d=>d.data());gotT=true;show()},bad)]}
+subs=[db.doc(base+'/cfg').onSnapshot({includeMetadataChanges:true},c=>{if(m!==mode)return;if(c.exists)cfg=c.data();else if(c.metadata.fromCache)return;gotC=true;if(!c.metadata.fromCache)srvC=true;show()},bad),
+db.collection(base+'/lists/tx').onSnapshot({includeMetadataChanges:true},l=>{if(m!==mode||l.metadata.fromCache&&l.empty&&!ready)return;tx=l.docs.map(d=>d.data());gotT=true;if(!l.metadata.fromCache)srvT=true;show()},bad)]}
 function setMode(v){if(v===mode)return;mode=v;keepPref('mode',v);const c=cached();cfg=c?c.cfg:fresh();tx=c?c.tx:[];month=today().slice(0,7);ready=!!c;page='h';sv='';if(c)draw();else{$('nav').style.display='none';$('#app').textContent='Memuat…'}watch()}
 auth.onAuthStateChanged(u=>{if(!u){const was=watching;try{localStorage.removeItem('uang-cache');localStorage.removeItem('uang-cache-tab')}catch(e){}if(was)return location.reload();ready=false;me=null;return loginScreen()}
 if(watching)return;watching=true;
